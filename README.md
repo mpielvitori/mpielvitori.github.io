@@ -14,6 +14,7 @@ Static site, no build step and no dependencies. Served as-is by GitHub Pages.
 | `images/perfil.jpg` | Portrait |
 | `img/` | Favicon (`code-kids-ico-16.ico`), apple-touch icon and the social preview image (`og-image.png`, 1200×630) |
 | `files/Martin-Pielvitori-Resume.pdf` | Resume linked by the "Download resume" button |
+| `robots.txt`, `sitemap.xml` | Search engine hints |
 
 ## Local preview
 

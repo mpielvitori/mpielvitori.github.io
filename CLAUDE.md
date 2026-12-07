@@ -19,7 +19,8 @@ Sitio de perfil personal de Martín Pielvitori (<https://mpielvitori.github.io>)
 | `images/perfil.jpg` | Foto |
 | `img/` | `code-kids-ico-16.ico` (favicon, elegido por el usuario: no cambiarlo), `apple-touch-icon.png` (180px) y `og-image.png` (1200×630, tarjeta para redes) |
 | `files/Martin-Pielvitori-Resume.pdf` | PDF del botón "Download resume" |
-| `.claude/launch.json` | Servidor de vista previa local (`site`, puerto 8138) |
+| `robots.txt`, `sitemap.xml` | SEO. Al cambiar el contenido, actualizar `lastmod` del sitemap |
+| `.claude/launch.json` | Servidor de vista previa local (`site`, puerto 8138). Solo local: está en `.gitignore`, igual que `.idea/` |
 
 Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Íconos como SVG inline (sprite al inicio de `index.html`). La única carga externa permitida son las Google Fonts (Space Grotesk y JetBrains Mono).
 
