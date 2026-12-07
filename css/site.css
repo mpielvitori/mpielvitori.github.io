@@ -406,6 +406,10 @@ main, .footer, .nav { position: relative; z-index: 2; }
 .list a.verify { align-self: flex-start; display: inline-flex; align-items: center; gap: .25rem; padding: .3rem 0; font-size: .74rem; color: var(--muted); border-bottom: 1px solid transparent; transition: color .2s, border-color .2s; }
 .list a.verify:hover { color: var(--accent); border-bottom-color: var(--accent); }
 @media (pointer: coarse) { .list a.verify { min-height: 44px; } }
+.list .courses { display: grid; gap: .1rem; }
+.list .courses li { display: block; padding: 0; border-left: 0; }
+.list .courses a { display: inline-block; padding: .15rem 0; }
+@media (pointer: coarse) { .list .courses a { display: block; min-height: 44px; padding: .6rem 0; } }
 .langs { display: grid; gap: .8rem; }
 .langs li { display: grid; grid-template-columns: 5.5rem auto 1fr; gap: 1rem; align-items: center; }
 .pips { display: inline-flex; gap: 5px; }
