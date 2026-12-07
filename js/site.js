@@ -34,9 +34,10 @@
   var WORDS = ['MCP', 'AGENT', 'CLAUDE', 'ASYNC', 'KUBECTL', 'GITOPS', 'HOOKS', 'SKILLS', 'TYPESCRIPT', 'PYTHON', 'NODE', 'DOCKER', 'TERRAFORM', 'FLUXCD', 'SUBAGENT'];
 
   var layerDefs = [
-    { id: 'rain-far',  size: 12, speed: 8,  fade: 0.07, color: [0, 170, 100],  head: [90, 220, 160],  base: 0.40, mx: 7,  sy: 0.04, words: 0 },
-    { id: 'rain-mid',  size: 17, speed: 13, fade: 0.08, color: [0, 225, 135],  head: [160, 255, 205], base: 0.65, mx: 16, sy: 0.12, words: 0 },
-    { id: 'rain-near', size: 26, speed: 18, fade: 0.09, color: [0, 255, 156],  head: [225, 255, 240], base: 0.95, mx: 30, sy: 0.24, words: 0.10 }
+    // skip = share of columns left empty (less noise behind the text)
+    { id: 'rain-far',  size: 12, speed: 8,  fade: 0.07, color: [28, 158, 118], head: [92, 214, 176],  base: 0.38, mx: 7,  sy: 0.04, words: 0,    skip: 0.15 },
+    { id: 'rain-mid',  size: 17, speed: 11, fade: 0.08, color: [38, 204, 150], head: [140, 240, 205], base: 0.55, mx: 16, sy: 0.12, words: 0,    skip: 0.30 },
+    { id: 'rain-near', size: 26, speed: 14, fade: 0.09, color: [46, 230, 166], head: [168, 248, 218], base: 0.70, mx: 30, sy: 0.24, words: 0.14, skip: 0.42 }
   ];
   var EXTRA_TOP = 60, EXTRA_SIDE = 60, EXTRA_BOTTOM = 280;
   var layers = [];
@@ -65,7 +66,7 @@
       var cols = Math.ceil(cssW / size);
       var drops = [];
       for (var i = 0; i < cols; i++) {
-        drops.push({ y: -rand(0, cssH / size), word: null, wi: 0 });
+        drops.push({ y: -rand(0, cssH / size), word: null, wi: 0, skip: Math.random() < def.skip });
       }
       return {
         def: def, canvas: canvas, ctx: ctx, size: size, cols: cols, drops: drops,
@@ -86,6 +87,7 @@
 
     for (var i = 0; i < L.cols; i++) {
       var d = L.drops[i];
+      if (d.skip) { continue; }
       var x = i * size + size / 2;
       var y = d.y * size;
       if (y > -size) {
@@ -203,7 +205,7 @@
         var d2 = dx * dx + dy * dy;
         if (d2 < D2) {
           var alpha = (1 - Math.sqrt(d2) / D) * 0.32 * Math.min(nodes[a].z, nodes[b].z + 0.2);
-          ctx.strokeStyle = 'rgba(0,255,156,' + alpha.toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(46,230,166,' + alpha.toFixed(3) + ')';
           ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
         }
       }
@@ -245,7 +247,7 @@
         var px = A.x + (B.x - A.x) * pu.t, py = A.y + (B.y - A.y) * pu.t;
         var glow = ctx.createRadialGradient(px, py, 0, px, py, 9);
         glow.addColorStop(0, 'rgba(180,255,225,0.95)');
-        glow.addColorStop(1, 'rgba(0,255,156,0)');
+        glow.addColorStop(1, 'rgba(46,230,166,0)');
         ctx.fillStyle = glow;
         ctx.beginPath(); ctx.arc(px, py, 9, 0, 6.2832); ctx.fill();
       }
@@ -255,7 +257,7 @@
     for (var q = 0; q < n; q++) {
       var nn = nodes[q], pq = posCache[q];
       ctx.fillStyle = nn.hue ? 'rgba(93,228,255,' + (0.35 + nn.z * 0.5).toFixed(2) + ')'
-                             : 'rgba(0,255,156,' + (0.3 + nn.z * 0.55).toFixed(2) + ')';
+                             : 'rgba(46,230,166,' + (0.3 + nn.z * 0.55).toFixed(2) + ')';
       ctx.beginPath(); ctx.arc(pq.x, pq.y, nn.r, 0, 6.2832); ctx.fill();
     }
   }
@@ -366,6 +368,7 @@
   var fxLabel = doc.getElementById('fx-state');
   function refreshFxState() {
     var on = animated();
+    doc.documentElement.classList.toggle('fx-off', !on);
     if (fxBtn) { fxBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     if (fxLabel) { fxLabel.textContent = on ? 'on' : 'off'; }
     if (on) { startLoop(); } else { stopLoop(); renderStatic(); }
@@ -505,14 +508,233 @@
     if ('IntersectionObserver' in win) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          if (en.isIntersecting && links[en.target.id]) {
+          if (en.isIntersecting) {
             Object.keys(links).forEach(function (k) { links[k].classList.remove('active'); });
-            links[en.target.id].classList.add('active');
+            if (links[en.target.id]) { links[en.target.id].classList.add('active'); }
           }
         });
       }, { rootMargin: '-45% 0px -50% 0px' });
-      Object.keys(links).forEach(function (id) { var s = doc.getElementById(id); if (s) { io.observe(s); } });
+      // the hero is observed too, so no link stays highlighted at the top
+      ['home'].concat(Object.keys(links)).forEach(function (id) { var s = doc.getElementById(id); if (s) { io.observe(s); } });
     }
+  }
+
+  /* ========================================================================
+     SKILLS GRAPH — built from the .skill cards (they stay as the list view)
+     ======================================================================== */
+  function setupSkillGraph() {
+    var section = doc.getElementById('skills');
+    var grid = doc.getElementById('skill-grid');
+    if (!section || !grid || !doc.createElementNS) { return; }
+
+    var NS = 'http://www.w3.org/2000/svg';
+    function svgEl(name, attrs, parent) {
+      var n = doc.createElementNS(NS, name);
+      for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) { n.setAttribute(k, attrs[k]); } }
+      if (parent) { parent.appendChild(n); }
+      return n;
+    }
+    function htmlEl(tag, cls, text) {
+      var n = doc.createElement(tag);
+      if (cls) { n.className = cls; }
+      if (text) { n.textContent = text; }
+      return n;
+    }
+
+    // ---- data from the cards
+    var cards = [].slice.call(grid.querySelectorAll('.skill'));
+    var data = cards.map(function (card) {
+      var h = card.querySelector('h3').cloneNode(true);
+      var small = h.querySelector('small'); if (small) { h.removeChild(small); }
+      var node = h.querySelector('.node'); if (node) { h.removeChild(node); }
+      var title = h.textContent.trim();
+      var SHORT = { 'Languages & frameworks': 'Languages', 'Architecture & APIs': 'Architecture' };
+      return {
+        title: title,
+        short: SHORT[title] || title,
+        slug: title.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        hot: card.classList.contains('skill-hot'),
+        items: [].map.call(card.querySelectorAll('.chips li'), function (li) { return li.textContent.trim(); })
+      };
+    });
+    var N = data.length;
+    if (!N) { return; }
+
+    // positions around the ellipse: big groups top/bottom, small ones on the sides
+    var ORDER = [0, 3, 6, 7, 4, 5, 1, 8, 2]; // data index per slot (slot 0 = top)
+    var order = N === ORDER.length ? ORDER : data.map(function (_, i) { return i; });
+
+    var W = 1240, H = 800, cx = W / 2, cy = H / 2, rx = 440, ry = 265;
+
+    var svg = svgEl('svg', {
+      viewBox: '0 0 ' + W + ' ' + H, 'class': 'g-svg', role: 'group',
+      'aria-label': 'Skills graph. Select a group to see its skills.'
+    });
+    svgEl('ellipse', { cx: cx, cy: cy, rx: rx, ry: ry, 'class': 'g-guide' }, svg);
+    var spokesLayer = svgEl('g', {}, svg);
+    var groupsLayer = svgEl('g', {}, svg);
+
+    var groups = [];
+    order.forEach(function (di, slot) {
+      var d = data[di];
+      var theta = -Math.PI / 2 + slot * 2 * Math.PI / N;
+      var hx = cx + rx * Math.cos(theta), hy = cy + ry * Math.sin(theta);
+      var n = d.items.length;
+      var R = Math.max(46 + n * 4.6, d.short.length * 4.2 + 18); // orbit clears the title
+      var phi = Math.atan2(hy - cy, hx - cx);
+
+      var spoke = svgEl('line', { x1: cx, y1: cy, x2: hx, y2: hy, 'class': 'g-spoke' + (d.hot ? ' hot' : '') }, spokesLayer);
+      svgEl('circle', { r: 3, 'class': 'g-pulse' }, spokesLayer)
+        .appendChild(svgEl('animateMotion', {
+          dur: (3.2 + (slot % 4) * 0.7).toFixed(1) + 's', repeatCount: 'indefinite',
+          begin: (slot * 0.6).toFixed(1) + 's', path: 'M' + hx.toFixed(1) + ' ' + hy.toFixed(1) + ' L' + cx + ' ' + cy
+        }));
+
+      var g = svgEl('g', { 'class': 'g-group' + (d.hot ? ' hot' : ''), 'data-i': di }, groupsLayer);
+      svgEl('circle', { cx: hx, cy: hy, r: R + 20, 'class': 'g-hit' }, g);
+      svgEl('circle', { cx: hx, cy: hy, r: R, 'class': 'g-orbit' }, g);
+
+      var ring = svgEl('g', { 'class': 'g-ring' + (slot % 2 ? ' rev' : '') }, g);
+      ring.style.transformOrigin = hx.toFixed(1) + 'px ' + hy.toFixed(1) + 'px';
+      ring.style.setProperty('--dur', (70 + slot * 9) + 's');
+      var nodes = d.items.map(function (label, i) {
+        var ang = phi + (i - (n - 1) / 2) * (2 * Math.PI / n);
+        var c = svgEl('circle', {
+          cx: (hx + R * Math.cos(ang)).toFixed(1), cy: (hy + R * Math.sin(ang)).toFixed(1), r: 4.5, 'class': 'g-node'
+        }, ring);
+        svgEl('title', {}, c).textContent = label;
+        return c;
+      });
+
+      var hub = svgEl('g', {
+        'class': 'g-hub', role: 'button', tabindex: '0', 'aria-pressed': 'false',
+        'aria-label': d.title + ', ' + n + ' skills: ' + d.items.join(', ')
+      }, g);
+      svgEl('circle', { cx: hx, cy: hy, r: 17, 'class': 'g-hub-c' }, hub);
+      svgEl('circle', { cx: hx, cy: hy, r: 6, 'class': 'g-hub-d' }, hub);
+      svgEl('text', {
+        x: hx.toFixed(1), y: (hy + 36).toFixed(1), 'text-anchor': 'middle',
+        'dominant-baseline': 'central', 'class': 'g-title'
+      }, hub).textContent = d.short;
+
+      groups[di] = { el: g, hub: hub, spoke: spoke, nodes: nodes };
+    });
+
+    // ---- wrapper, toolbar, panel
+    var wrap = htmlEl('div', 'skill-view reveal');
+    wrap.id = 'skill-view';
+    var bar = htmlEl('div', 'view-bar');
+    bar.appendChild(htmlEl('p', 'view-hint mono', '// hover a node group to preview · click to pin'));
+    var toggle = htmlEl('div', 'view-toggle');
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', 'Skills view');
+    var btnGraph = htmlEl('button', '', 'Graph');
+    var btnList = htmlEl('button', '', 'List');
+    btnGraph.type = btnList.type = 'button';
+    toggle.appendChild(btnGraph); toggle.appendChild(btnList);
+    bar.appendChild(toggle);
+
+    var stage = htmlEl('div', 'skill-graph');
+    var panel = htmlEl('div', 'graph-panel');
+    panel.setAttribute('aria-live', 'polite');
+    stage.appendChild(svg); stage.appendChild(panel);
+    wrap.appendChild(bar); wrap.appendChild(stage);
+    grid.parentNode.insertBefore(wrap, grid);
+
+    // ---- state
+    var pinned = 0, hover = null, panelFor = -2, hideT = 0, hl = null;
+    function current() { return hover !== null ? hover : pinned; }
+
+    function setHighlight(di, i) {
+      if (hl) { hl.classList.remove('hl'); hl = null; }
+      if (di !== null && groups[di] && groups[di].nodes[i]) { hl = groups[di].nodes[i]; hl.classList.add('hl'); }
+    }
+
+    function buildPanel(a) {
+      panel.textContent = '';
+      setHighlight(null);
+      if (a === null) {
+        panel.classList.remove('hot');
+        panel.appendChild(htmlEl('p', 'panel-path mono', '~/skills'));
+        panel.appendChild(htmlEl('p', 'panel-empty', 'Select a group to list its skills.'));
+        return;
+      }
+      var d = data[a];
+      panel.classList.toggle('hot', !!d.hot);
+      var path = htmlEl('p', 'panel-path mono', '~/skills/');
+      path.appendChild(htmlEl('b', '', d.slug));
+      path.appendChild(doc.createTextNode(' · ' + d.items.length));
+      panel.appendChild(path);
+      var ul = htmlEl('ul', 'chips');
+      d.items.forEach(function (label, i) {
+        var li = htmlEl('li', '', label);
+        li.addEventListener('mouseenter', function () { setHighlight(a, i); });
+        li.addEventListener('mouseleave', function () { setHighlight(null); });
+        ul.appendChild(li);
+      });
+      panel.appendChild(ul);
+    }
+
+    function render() {
+      var a = current();
+      groups.forEach(function (gr, di) {
+        var on = di === a;
+        gr.el.classList.toggle('is-active', on);
+        gr.el.classList.toggle('pinned', di === pinned);
+        gr.spoke.classList.toggle('is-active', on);
+        gr.hub.setAttribute('aria-pressed', di === pinned ? 'true' : 'false');
+      });
+      if (a !== panelFor) { panelFor = a; buildPanel(a); }
+    }
+
+    function scheduleLeave() {
+      win.clearTimeout(hideT);
+      hideT = win.setTimeout(function () { hover = null; render(); }, 240);
+    }
+    function cancelLeave() { win.clearTimeout(hideT); }
+
+    groups.forEach(function (gr, di) {
+      gr.el.addEventListener('pointerenter', function (e) {
+        if (e.pointerType === 'touch') { return; }
+        cancelLeave(); hover = di; render();
+      });
+      gr.el.addEventListener('pointerleave', function (e) {
+        if (e.pointerType === 'touch') { return; }
+        scheduleLeave();
+      });
+      gr.el.addEventListener('click', function () {
+        pinned = pinned === di ? null : di;
+        if (pinned !== null) { hover = null; }
+        render();
+      });
+      gr.hub.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          pinned = pinned === di ? null : di; hover = null; render();
+        }
+      });
+      gr.hub.addEventListener('focus', function () { cancelLeave(); hover = di; render(); });
+      gr.hub.addEventListener('blur', function () { scheduleLeave(); });
+    });
+    panel.addEventListener('pointerenter', cancelLeave);
+    panel.addEventListener('pointerleave', scheduleLeave);
+
+    // ---- graph / list view
+    var view = 'graph';
+    var mq = win.matchMedia ? win.matchMedia('(min-width: 900px)') : { matches: false };
+    function applyView() {
+      var on = mq.matches && view === 'graph';
+      section.classList.toggle('view-graph', on);
+      grid.setAttribute('aria-hidden', on ? 'true' : 'false');
+      btnGraph.setAttribute('aria-pressed', view === 'graph' ? 'true' : 'false');
+      btnList.setAttribute('aria-pressed', view === 'list' ? 'true' : 'false');
+    }
+    btnGraph.addEventListener('click', function () { view = 'graph'; applyView(); });
+    btnList.addEventListener('click', function () { view = 'list'; applyView(); });
+    if (mq.addEventListener) { mq.addEventListener('change', applyView); }
+
+    render();
+    applyView();
   }
 
   /* ============================================================= form */
@@ -527,6 +749,14 @@
       status.className = 'form-status mono' + (cls ? ' ' + cls : '');
       if (html) { status.innerHTML = msg; } else { status.textContent = msg; }
     }
+
+    // clear the error mark as soon as a field becomes valid
+    form.addEventListener('input', function (e) {
+      var f = e.target;
+      if (f.getAttribute('aria-invalid') === 'true' && f.checkValidity() && f.value.trim() !== '') {
+        f.setAttribute('aria-invalid', 'false');
+      }
+    });
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -565,6 +795,7 @@
     onScroll();
     setupFx();
     refreshFxState();
+    setupSkillGraph();
     setupReveal();
     setupCounters();
     setupNav();
