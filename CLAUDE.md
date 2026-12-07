@@ -22,7 +22,7 @@ Sitio de perfil personal de Martín Pielvitori (<https://mpielvitori.github.io>)
 | `robots.txt`, `sitemap.xml` | SEO. Al cambiar el contenido, actualizar `lastmod` del sitemap |
 | `.claude/launch.json` | Servidor de vista previa local (`site`, puerto 8138). Solo local: está en `.gitignore`, igual que `.idea/` |
 
-Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Íconos como SVG inline (sprite al inicio de `index.html`). La única carga externa permitida son las Google Fonts (Space Grotesk y JetBrains Mono).
+Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Íconos como SVG inline (sprite al inicio de `index.html`). Cargas externas permitidas: las Google Fonts (Space Grotesk y JetBrains Mono) y las imágenes de los badges de Credly (`images.credly.com`, tamaño `220x220`, decorativas con `alt=""`, `loading="lazy"` y `referrerpolicy="no-referrer"`). No enlazar imágenes de POK (URLs de S3 firmadas que vencen) ni de ethkipu.org (fuente poco estable): el logo de ETH Kipu está descargado en `img/ethkipu-logo.png` (480px, blanco sobre transparente). La vista previa del artefacto bloquea imágenes externas, así que los badges solo se ven en el servidor local y en GitHub Pages.
 
 ## Contenido
 

@@ -395,6 +395,18 @@ main, .footer, .nav { position: relative; z-index: 2; }
 .list li { display: flex; flex-direction: column; gap: .15rem; padding-left: 1rem; border-left: 1px solid var(--line-strong); color: var(--muted); font-size: .98rem; }
 .list li strong { color: var(--text); font-weight: 500; }
 .meta { font-size: .76rem; color: var(--accent); }
+.list li.has-badge { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: .9rem; align-items: start; }
+.list li.has-badge > .badge-img { grid-row: 1 / span 3; display: block; width: 64px; height: 64px; }
+.list li.has-badge > .badge-img img { display: block; width: 64px; height: 64px; object-fit: contain; }
+.list li.has-badge > :not(.badge-img) { grid-column: 2; }
+.list a.ext { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; transition: color .2s, text-decoration-color .2s; }
+.list a.ext:hover { color: var(--accent); text-decoration-color: var(--accent); }
+.list a.issuer-logo { align-self: flex-start; display: block; margin-top: .35rem; opacity: .85; transition: opacity .2s; }
+.list a.issuer-logo:hover { opacity: 1; }
+.list a.issuer-logo img { display: block; width: 96px; height: 20px; object-fit: contain; object-position: left center; }
+.list a.verify { align-self: flex-start; display: inline-flex; align-items: center; gap: .25rem; padding: .3rem 0; font-size: .74rem; color: var(--muted); border-bottom: 1px solid transparent; transition: color .2s, border-color .2s; }
+.list a.verify:hover { color: var(--accent); border-bottom-color: var(--accent); }
+@media (pointer: coarse) { .list a.verify { min-height: 44px; } }
 .langs { display: grid; gap: .8rem; }
 .langs li { display: grid; grid-template-columns: 5.5rem auto 1fr; gap: 1rem; align-items: center; }
 .pips { display: inline-flex; gap: 5px; }
