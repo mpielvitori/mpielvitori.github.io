@@ -4,7 +4,7 @@ Sitio de perfil personal de Martín Pielvitori (<https://mpielvitori.github.io>)
 
 ## Reglas de trabajo
 
-- **Nunca hagas `git commit` ni `git push`.** Al terminar, sugerí un mensaje de commit en un bloque de código para que lo haga el usuario a mano. Usá `git rm` solo para borrar archivos y decí qué quedó en el índice.
+- **Nunca hagas `git commit` ni `git push`.** Al terminar, sugerí un mensaje de commit en un bloque de código para que lo haga el usuario a mano. Usá `git rm` solo para borrar archivos y decí qué quedó en el índice. Lo hace cumplir el hook `.claude/hooks/block-git-commit-push.py` (registrado en `.claude/settings.json`).
 - Leé los archivos relevantes antes de editar. No asumas la estructura: el JS depende del orden y las clases del HTML (ver "Acoplamientos").
 - Validá antes de decir "listo": `node --check js/site.js`, recargar la vista previa local y mirar la consola.
 - Sin charla aduladora. No pegues en la respuesta el código que ya editaste: el diff alcanza.

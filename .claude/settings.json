@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|mcp__terminal__run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-git-commit-push.py\"",
+            "timeout": 10,
+            "statusMessage": "Revisando git commit/push"
+          }
+        ]
+      }
+    ]
+  }
+}
