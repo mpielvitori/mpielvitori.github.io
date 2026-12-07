@@ -348,7 +348,6 @@ main, .footer, .nav { position: relative; z-index: 2; }
 
 .fx-off .g-pulse { display: none; }
 .fx-off .g-ring { animation: none; }
-@media (prefers-reduced-motion: reduce) { .g-pulse { display: none; } }
 
 /* ----------------------------------------------------------- EXPERIENCE */
 .timeline { position: relative; padding-left: clamp(1.6rem, 4vw, 2.8rem); }
@@ -503,10 +502,8 @@ main, .footer, .nav { position: relative; z-index: 2; }
   .contact-links a { font-size: .8rem; gap: .65rem; padding: .7rem .8rem; }
 }
 
-/* -------------------------------------------------------- REDUCED MOTION */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
-  .js .reveal { opacity: 1; transform: none; }
-  .caret { opacity: 1; }
-}
+/* -------------------------------------------------------------- FX OFF */
+html.fx-off { scroll-behavior: auto; }
+.fx-off *, .fx-off *::before, .fx-off *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+.js.fx-off .reveal { opacity: 1; transform: none; }
+.fx-off .caret { opacity: 1; }

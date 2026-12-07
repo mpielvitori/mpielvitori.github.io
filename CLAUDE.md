@@ -45,7 +45,7 @@ Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Ícon
 
 ## Animación y accesibilidad
 
-- Todo efecto en movimiento debe respetar `prefers-reduced-motion` y el interruptor `FX on/off` (clase `fx-off` en `<html>`; el estado se guarda en `localStorage` con `try/catch`).
+- FX está **encendido por defecto** y el interruptor `FX on/off` es el único control: `prefers-reduced-motion` se ignora a propósito (decisión del usuario; en Android dejaba FX en `off` sin poder activarlo). No lo reintroduzcas. Todo efecto en movimiento debe apagarse con el interruptor (clase `fx-off` en `<html>`; el estado se guarda en `localStorage` con `try/catch`).
 - Lluvia: 3 capas de canvas con parallax (`layerDefs` en `js/site.js`). Si tocás densidad, opacidad o velocidad, probá que el título siga legible: hay un claro oscuro detrás del bloque del hero (`.hero-inner::before`).
 - Red de nodos: toma el relevo de la lluvia al hacer scroll (`heroProgress`). La lluvia no se dibuja cuando ya es invisible.
 - El canvas es decorativo (`aria-hidden`). No pongas información importante solo dentro de un canvas.

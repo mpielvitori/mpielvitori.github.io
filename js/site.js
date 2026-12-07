@@ -9,7 +9,6 @@
 
   var doc = document;
   var win = window;
-  var reduceMotionMQ = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   var isCoarse = win.matchMedia ? win.matchMedia('(pointer: coarse)').matches : false;
   var isSmall = function () { return win.innerWidth < 720; };
 
@@ -18,9 +17,10 @@
   function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
 
   /* ------------------------------------------------------------------ prefs */
+  // On by default: the FX toggle is the only control (the OS reduced-motion setting is ignored on purpose).
   var fxEnabled = true;
   try { fxEnabled = win.localStorage.getItem('fx') !== 'off'; } catch (e) { /* storage unavailable */ }
-  function animated() { return fxEnabled && !reduceMotionMQ.matches; }
+  function animated() { return fxEnabled; }
 
   /* --------------------------------------------------------------- state */
   var scrollY = win.pageYOffset || 0;
@@ -359,10 +359,6 @@
     if (doc.hidden) { stopLoop(); } else { startLoop(); }
   });
 
-  if (reduceMotionMQ.addEventListener) {
-    reduceMotionMQ.addEventListener('change', function () { refreshFxState(); });
-  }
-
   /* ---------------------------------------------------------- FX toggle */
   var fxBtn = doc.getElementById('fx-toggle');
   var fxLabel = doc.getElementById('fx-state');
@@ -375,7 +371,7 @@
   }
   if (fxBtn) {
     fxBtn.addEventListener('click', function () {
-      if (reduceMotionMQ.matches) { fxEnabled = true; } else { fxEnabled = !fxEnabled; }
+      fxEnabled = !fxEnabled;
       try { win.localStorage.setItem('fx', fxEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
       refreshFxState();
       typeController.refresh();
@@ -448,7 +444,7 @@
         el.style.setProperty('--d', (i * 70) + 'ms');
       });
     });
-    if (!('IntersectionObserver' in win) || reduceMotionMQ.matches) {
+    if (!('IntersectionObserver' in win) || !animated()) {
       items.forEach(function (el) { el.classList.add('in'); });
       return;
     }
@@ -463,11 +459,12 @@
   /* =========================================================== counters */
   function setupCounters() {
     var els = [].slice.call(doc.querySelectorAll('[data-count]'));
-    if (!els.length || !('IntersectionObserver' in win) || reduceMotionMQ.matches) { return; }
+    if (!els.length || !('IntersectionObserver' in win) || !animated()) { return; }
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) { return; }
         io.unobserve(en.target);
+        if (!animated()) { return; }
         var el = en.target, to = parseInt(el.getAttribute('data-count'), 10) || 0;
         var suffix = el.getAttribute('data-suffix') || '';
         var t0 = win.performance.now(), dur = 1300;
