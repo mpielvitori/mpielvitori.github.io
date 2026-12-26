@@ -34,6 +34,30 @@
   // sections where the next shape takes over: sphere, floor and walls, ">_"
   var shapeStarts = ['skills', 'experience', 'contact'].map(function (id) { return doc.getElementById(id); });
 
+  var contactLinks = doc.querySelector('#contact .contact-links ul');
+  var footer = doc.querySelector('.footer');
+  var twoColumns = win.matchMedia ? win.matchMedia('(min-width: 961px)') : { matches: false };
+
+  function scrollLeftToEnd() {
+    return Math.max(0, doc.documentElement.scrollHeight - win.innerHeight - scrollY);
+  }
+
+  // where the ">_" goes: under the contact links, beside the form; centred when there is one column
+  function signSpot() {
+    var w = win.innerWidth, h = win.innerHeight;
+    if (twoColumns.matches && contactLinks && footer) {
+      var box = contactLinks.getBoundingClientRect();
+      var room = footer.getBoundingClientRect().top - box.bottom;
+      return {
+        x: box.left + box.width / 2 - w / 2,
+        // the spot it will have at the end of the page, so it assembles in place instead of scrolling in
+        y: box.bottom - scrollLeftToEnd() + room / 2 - h / 2,
+        unit: Math.min(box.width * 0.42, room * 0.45)
+      };
+    }
+    return { x: 0, y: h * 0.07, unit: Math.min(w * 0.38, h * 0.24) };
+  }
+
   function buildScene() {
     if (glyphs) { glyphs.build(sceneCanvas, isSmall(), isCoarse ? 120 : 0); }
   }
@@ -44,8 +68,16 @@
     if (!animated()) { return { opacity: 1 - 0.65 * heroProgress, shape: 0 }; }
     var h = win.innerHeight;
     var shape = clamp((scrollY / h - 0.1) / 0.75, 0, 1); // rain → tunnel over the hero
-    shapeStarts.forEach(function (section) {
-      if (section) { shape += clamp((h * 0.9 - section.getBoundingClientRect().top) / (h * 0.65), 0, 1); }
+    var left = scrollLeftToEnd();
+    shapeStarts.forEach(function (section, i) {
+      if (!section) { return; }
+      var t = (h * 0.9 - section.getBoundingClientRect().top) / (h * 0.65);
+      if (i === shapeStarts.length - 1) {
+        // two columns: the ">_" lives at the end of the page, so it assembles over the last stretch of scroll.
+        // One column: it sits in the middle; on tall screens the end of the page completes it.
+        t = twoColumns.matches ? 1 - left / (h * 0.7) : Math.max(t, 1 - left / (h * 0.4));
+      }
+      shape += clamp(t, 0, 1);
     });
     return { opacity: 1, shape: shape };
   }
@@ -54,7 +86,7 @@
     if (!glyphs) { return; }
     var b = backdrop();
     sceneCanvas.style.opacity = b.opacity.toFixed(3);
-    glyphs.draw(dt, { scroll: scrollY, shape: b.shape, mx: mouse.x, my: mouse.y });
+    glyphs.draw(dt, { scroll: scrollY, shape: b.shape, mx: mouse.x, my: mouse.y, sign: signSpot() });
   }
 
   /* ========================================================================

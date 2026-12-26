@@ -49,7 +49,7 @@ Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Ícon
 - FX está **encendido por defecto** y el interruptor `FX on/off` es el único control: `prefers-reduced-motion` se ignora a propósito (decisión del usuario; en Android dejaba FX en `off` sin poder activarlo). No lo reintroduzcas. Todo efecto en movimiento debe apagarse con el interruptor (clase `fx-off` en `<html>`; el estado se guarda en `localStorage` con `try/catch`).
 - Escena 3D (`js/scene.js`, canvas `#scene`): 5 formas según `shape` — 0 lluvia (hero), 1 túnel (About), 2 esfera cian (Skills), 3 piso y paredes (Experience a Credentials), 4 `>_` (Contact). El scroll es nativo; `backdrop()` en `js/site.js` calcula `shape` a partir de la posición de las secciones.
 - Si tocás densidad, opacidad o velocidad, probá que el texto siga legible en todas las secciones: hay un claro oscuro detrás del bloque del hero (`.hero-inner::before`).
-- `#contact` tiene `padding-bottom: 34vh` con FX encendido para dejar lugar al `>_`. Con FX apagado queda la lluvia quieta y atenuada, sin ese espacio.
+- El formulario de contacto tiene que verse completo al final de la página (pedido del usuario): no agregues espacio debajo de `#contact`. El `>_` se ubica bajo los enlaces de contacto (`signSpot()`), o centrado detrás en una sola columna, y tiene que verse cómo se arma con las letras (último tramo del scroll). Con FX apagado queda la lluvia quieta y atenuada.
 - El canvas es decorativo (`aria-hidden`). No pongas información importante solo dentro de un canvas.
 - No uses `user-scalable=no` en el viewport.
 - Interactivos reales: `<button>`, `<a href>`, `<label>` + `<input>`. Íconos solo decorativos con `aria-hidden="true"`.

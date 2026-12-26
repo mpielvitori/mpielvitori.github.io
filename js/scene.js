@@ -34,6 +34,7 @@
   var canvas = null, ctx = null;
   var w = 0, h = 0, hDraw = 0, dpr = 1;
   var strands = [], sign = [];
+  var signUnit = 1; // size the ">_" points were generated at
   var atlas = null;
   var drift = 0, clock = 0, camScroll = null, camShape = 0;
   var f = {}; // values shared by every glyph of the current frame
@@ -99,7 +100,7 @@
 
   // Points that draw ">_": each stroke is three lanes wide and three layers deep
   function makeSign(small) {
-    var unit = Math.min(w * 0.38, h * 0.24);
+    var unit = signUnit = Math.min(w * 0.38, h * 0.24);
     var step = small ? 15 : 20, lane = small ? 10 : 16;
     var strokes = [
       [-1, -0.75, -0.15, 0],
@@ -207,20 +208,24 @@
       if (t < 0) { pose(ROOM, s, i, row, trail, out); out.a *= 0.15; return; }
       var p = sign[t];
       var zo = p.layer * SIGN_LAYER;
-      out.x = (p.x * f.cosP - zo * f.sinP) * SIGN_Z / FOCAL;
-      out.y = (p.y + h * 0.07) * SIGN_Z / FOCAL;
-      out.z = SIGN_Z + p.x * f.sinP + zo * f.cosP;
+      var px = p.x * f.signScale;
+      out.x = (f.signX + px * f.cosP - zo * f.sinP) * SIGN_Z / FOCAL;
+      out.y = (f.signY + p.y * f.signScale) * SIGN_Z / FOCAL;
+      out.z = SIGN_Z + px * f.sinP + zo * f.cosP;
       out.a = p.layer < 0 ? 0.95 : p.layer === 0 ? 0.6 : 0.3;
       out.img = atlas.body;
     }
   }
 
-  // view: { scroll, shape (0 rain … 4 ">_"), mx, my }. dt = 0 draws a still frame.
+  // view: { scroll, shape (0 rain … 4 ">_"), mx, my, sign }. dt = 0 draws a still frame.
+  // sign: centre of the ">_" relative to the middle of the screen, and its half width
   function draw(dt, view) {
     if (!ctx) { return; }
     var ease = Math.min(1, dt * 8);
     camScroll = camScroll === null || !dt ? view.scroll : camScroll + (view.scroll - camScroll) * ease;
-    camShape = !dt ? view.shape : camShape + (view.shape - camShape) * ease;
+    // the ">_" assembles slowly, so it can be seen even after a fast jump to the end
+    var shapeEase = camShape > SIGN - 1.05 && view.shape > camShape ? Math.min(1, dt * 2.2) : ease;
+    camShape = !dt ? view.shape : camShape + (view.shape - camShape) * shapeEase;
     var shape = clamp(camShape, RAIN, SIGN);
     var from = Math.min(Math.floor(shape), SIGN - 1);
     var mix = shape - from;
@@ -245,6 +250,7 @@
     f.roomX = Math.max(w * 0.5, 240);
     f.roomY = h * 0.46;
     f.cosP = Math.cos(phi); f.sinP = Math.sin(phi);
+    f.signX = view.sign.x; f.signY = view.sign.y; f.signScale = view.sign.unit / signUnit;
 
     ctx.clearRect(0, 0, w, hDraw);
 

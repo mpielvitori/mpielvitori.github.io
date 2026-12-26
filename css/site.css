@@ -185,8 +185,8 @@ main, .footer, .nav { position: relative; z-index: 2; }
   border-block: 1px solid rgba(46, 230, 166, .07);
 }
 #skills { background: rgba(8, 16, 15, .32); } /* lighter so the sphere shows through */
-/* room under the form for the giant ">_" */
-.js:not(.fx-off) #contact { padding-bottom: 34vh; }
+/* last section: little room below, so the whole form fits on screen at the end of the page */
+#contact { padding-bottom: 3rem; }
 .section-head { margin-bottom: clamp(2rem, 5vw, 3.5rem); }
 .eyebrow { color: var(--accent); font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .6rem; }
 .section-head h2 { font-size: clamp(1.8rem, 4.2vw, 3rem); line-height: 1.1; letter-spacing: -.02em; font-weight: 700; max-width: 22ch; }
