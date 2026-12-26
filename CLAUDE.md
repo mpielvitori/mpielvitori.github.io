@@ -6,7 +6,7 @@ Sitio de perfil personal de Martín Pielvitori (<https://mpielvitori.github.io>)
 
 - **Nunca hagas `git commit` ni `git push`.** Al terminar, sugerí un mensaje de commit en un bloque de código para que lo haga el usuario a mano. Usá `git rm` solo para borrar archivos y decí qué quedó en el índice. Lo hace cumplir el hook `.claude/hooks/block-git-commit-push.py` (registrado en `.claude/settings.json`).
 - Leé los archivos relevantes antes de editar. No asumas la estructura: el JS depende del orden y las clases del HTML (ver "Acoplamientos").
-- Validá antes de decir "listo": `node --check js/site.js`, recargar la vista previa local y mirar la consola.
+- Validá antes de decir "listo": `node --check js/site.js js/scene.js`, recargar la vista previa local y mirar la consola.
 - Sin charla aduladora. No pegues en la respuesta el código que ya editaste: el diff alcanza.
 
 ## Estructura
@@ -15,7 +15,8 @@ Sitio de perfil personal de Martín Pielvitori (<https://mpielvitori.github.io>)
 | --- | --- |
 | `index.html` | Todo el contenido, metadatos Open Graph y JSON-LD |
 | `css/site.css` | Estilos. Las variables de `:root` controlan colores y tipografías |
-| `js/site.js` | Lluvia, red de nodos, grafo de skills, efectos de texto, reveal, contadores, navegación y formulario |
+| `js/scene.js` | Escena 3D de glifos (canvas 2D con proyección propia, sin librerías): los mismos glifos cambian de forma según la sección |
+| `js/site.js` | Bucle de animación, grafo de skills, efectos de texto, reveal, contadores, navegación y formulario |
 | `images/perfil.jpg` | Foto |
 | `img/` | `code-kids-ico-16.ico` (favicon, elegido por el usuario: no cambiarlo), `apple-touch-icon.png` (180px) y `og-image.png` (1200×630, tarjeta para redes) |
 | `files/Martin-Pielvitori-Resume.pdf` | PDF del botón "Download resume" |
@@ -37,7 +38,7 @@ Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Ícon
 ## Diseño
 
 - Tema: terminal oscuro con acento verde-teal (`--accent: #2ee6a6`) sobre fondo `--bg`.
-- **El cian (`--accent-2`) está reservado para lo relacionado con IA y MCP**: tarjetas `.skill-hot`, grupos `hot` del grafo, el texto "AI agents · MCP" del hero y las palabras de la lluvia. No lo uses como color decorativo general.
+- **El cian (`--accent-2`) está reservado para lo relacionado con IA y MCP**: tarjetas `.skill-hot`, grupos `hot` del grafo, el texto "AI agents · MCP" del hero, las palabras de la lluvia y la esfera de Skills. No lo uses como color decorativo general.
 - Brillos con moderación: el resplandor fuerte queda para el nombre del hero, el hub activo del grafo y los botones primarios. No sumes `text-shadow`/`box-shadow` nuevos a tarjetas o textos corrientes.
 - Las secciones Skills, Projects y Contact llevan un fondo en banda sutil (`#skills, #projects, #contact`) para separarse de las demás.
 - Tipografías: Space Grotesk para texto, JetBrains Mono para etiquetas, fechas, chips y código.
@@ -46,8 +47,9 @@ Regla de tamaño: no agregar jQuery, Bootstrap, FontAwesome ni frameworks. Ícon
 ## Animación y accesibilidad
 
 - FX está **encendido por defecto** y el interruptor `FX on/off` es el único control: `prefers-reduced-motion` se ignora a propósito (decisión del usuario; en Android dejaba FX en `off` sin poder activarlo). No lo reintroduzcas. Todo efecto en movimiento debe apagarse con el interruptor (clase `fx-off` en `<html>`; el estado se guarda en `localStorage` con `try/catch`).
-- Lluvia: 3 capas de canvas con parallax (`layerDefs` en `js/site.js`). Si tocás densidad, opacidad o velocidad, probá que el título siga legible: hay un claro oscuro detrás del bloque del hero (`.hero-inner::before`).
-- Red de nodos: toma el relevo de la lluvia al hacer scroll (`heroProgress`). La lluvia no se dibuja cuando ya es invisible.
+- Escena 3D (`js/scene.js`, canvas `#scene`): 5 formas según `shape` — 0 lluvia (hero), 1 túnel (About), 2 esfera cian (Skills), 3 piso y paredes (Experience a Credentials), 4 `>_` (Contact). El scroll es nativo; `backdrop()` en `js/site.js` calcula `shape` a partir de la posición de las secciones.
+- Si tocás densidad, opacidad o velocidad, probá que el texto siga legible en todas las secciones: hay un claro oscuro detrás del bloque del hero (`.hero-inner::before`).
+- `#contact` tiene `padding-bottom: 34vh` con FX encendido para dejar lugar al `>_`. Con FX apagado queda la lluvia quieta y atenuada, sin ese espacio.
 - El canvas es decorativo (`aria-hidden`). No pongas información importante solo dentro de un canvas.
 - No uses `user-scalable=no` en el viewport.
 - Interactivos reales: `<button>`, `<a href>`, `<label>` + `<input>`. Íconos solo decorativos con `aria-hidden="true"`.
