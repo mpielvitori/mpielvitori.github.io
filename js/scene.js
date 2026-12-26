@@ -1,7 +1,7 @@
 /* ==========================================================================
    3D glyph scene (vanilla canvas 2D, own perspective projection)
    The same glyphs rearrange as you scroll:
-   0 rain · 1 tunnel · 2 sphere · 3 floor and walls · 4 giant ">_"
+   0 rain · 1 tunnel · 2 sphere · 3 tunnel again · 4 giant ">_"
    site.js owns the loop and decides shape / opacity; this file only draws.
    ========================================================================== */
 (function (win, doc) {
@@ -12,11 +12,13 @@
   var SPHERE_WORDS = ['MCP', 'AGENT', 'CLAUDE', 'SKILLS', 'SUBAGENT', 'HOOKS']; // AI only: the sphere is cyan
   var CHARS = KATA + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; // latin letters are only used by the words
 
-  var RAIN = 0, TUNNEL = 1, SPHERE = 2, ROOM = 3, SIGN = 4;
+  var RAIN = 0, TUNNEL = 1, SPHERE = 2, SIGN = 3;
+  var SEQUENCE = [RAIN, TUNNEL, SPHERE, TUNNEL, SIGN]; // what each shape value draws
+  var LAST = SEQUENCE.length - 1;
 
   var FOCAL = 600;                 // at z = FOCAL one world unit is one CSS pixel
   var GLYPH = 19, LINE = 21;       // glyph size and rain line height (world units)
-  var Z_NEAR = 110, Z_FAR = 2100;  // tunnel / room depth range
+  var Z_NEAR = 110, Z_FAR = 2100;  // tunnel depth range
   var DEPTH = Z_FAR - Z_NEAR;
   var DZ = 62;                     // spacing between glyphs along the depth axis
   var BALL_Z = 850, BALL_DEPTH = 320, TILT = -0.35; // sphere: centre depth, flattened depth radius, tilt
@@ -59,15 +61,12 @@
   }
 
   function makeStrand(n, count, small) {
-    var k = n % 9;
     var s = {
       u: ((n + Math.random()) / count) * 2 - 1,         // rain: horizontal position, -1..1 of the screen
       z: rand(380, 1350),                               // rain: depth
       angle: frac(n * 0.618034) * Math.PI * 2,          // tunnel: position around the wall
       radius: rand(0.88, 1.22),
-      z0: rand(0, DEPTH),                               // tunnel / room: depth offset
-      side: k < 5 ? 0 : k < 7 ? -1 : 1,                 // room: floor, left wall, right wall
-      lane: 0,
+      z0: rand(0, DEPTH),                               // tunnel: depth offset
       len: Math.round(small ? rand(8, 14) : rand(10, 22)),
       speed: rand(7, 13),                               // rows per second
       delay: rand(0, 0.4),                              // staggers the morph between shapes
@@ -78,8 +77,6 @@
       sign: [],                                         // per glyph: target in ">_", or -1
       head: 0, rows: 0, fog: 0, cosLat: 0, sinLat: 0
     };
-    var q = frac(n * 0.754877);
-    s.lane = s.side ? Math.round(q * 5) / 5 * 1.7 - 0.7 : Math.round(q * 10) / 5 - 1;
     var lat = Math.asin((frac(n * 0.569840) * 2 - 1) * (s.label ? 0.75 : 0.97));
     s.cosLat = Math.cos(lat);
     s.sinLat = Math.sin(lat);
@@ -198,14 +195,9 @@
         if (k >= 0) { out.ch = s.label[k]; out.a = 0.08 + 0.92 * face * face; }
         else if (k === -1) { out.a = 0; }
       }
-    } else if (kind === ROOM) {
-      out.x = s.side ? s.side * f.roomX : s.lane * f.roomX;
-      out.y = s.side ? s.lane * f.roomY : f.roomY;
-      out.z = depthAt(s, i);
-      out.a = (0.6 + 0.4 * trail) * clamp((Z_FAR - out.z) / 800, 0, 1) * clamp((out.z - Z_NEAR) / 220, 0, 1);
     } else {
       var t = s.sign[i];
-      if (t < 0) { pose(ROOM, s, i, row, trail, out); out.a *= 0.15; return; }
+      if (t < 0) { pose(TUNNEL, s, i, row, trail, out); out.a *= 0.15; return; }
       var p = sign[t];
       var zo = p.layer * SIGN_LAYER;
       var px = p.x * f.signScale;
@@ -224,15 +216,16 @@
     var ease = Math.min(1, dt * 8);
     camScroll = camScroll === null || !dt ? view.scroll : camScroll + (view.scroll - camScroll) * ease;
     // the ">_" assembles slowly, so it can be seen even after a fast jump to the end
-    var shapeEase = camShape > SIGN - 1.05 && view.shape > camShape ? Math.min(1, dt * 2.2) : ease;
+    var shapeEase = camShape > LAST - 1.05 && view.shape > camShape ? Math.min(1, dt * 2.2) : ease;
     camShape = !dt ? view.shape : camShape + (view.shape - camShape) * shapeEase;
-    var shape = clamp(camShape, RAIN, SIGN);
-    var from = Math.min(Math.floor(shape), SIGN - 1);
+    var shape = clamp(camShape, 0, LAST);
+    var from = Math.min(Math.floor(shape), LAST - 1);
     var mix = shape - from;
 
     clock += dt;
     drift += dt * 45 * Math.min(1, shape);
-    var rain = Math.max(0, shape < 1 ? 1 - 0.6 * shape : 0.4 * (2 - shape)); // glyphs stop falling from the sphere on
+    // falling speed: full in the rain, slower in both tunnels, still on the sphere and the ">_"
+    var rain = shape < 1 ? 1 - 0.6 * shape : 0.4 * (shape <= 3 ? Math.abs(shape - 2) : 4 - shape);
 
     var cx = w / 2, cy = h / 2;
     var camX = view.mx * 28, camY = view.my * 18;
@@ -247,8 +240,6 @@
     f.dlon = 22 / (ballR * 1.6); // about 22px between letters on the front face
     f.spin = clock * 0.18 + camScroll * 0.0012;
     f.cosT = Math.cos(TILT); f.sinT = Math.sin(TILT);
-    f.roomX = Math.max(w * 0.5, 240);
-    f.roomY = h * 0.46;
     f.cosP = Math.cos(phi); f.sinP = Math.sin(phi);
     f.signX = view.sign.x; f.signY = view.sign.y; f.signScale = view.sign.unit / signUnit;
 
@@ -272,11 +263,11 @@
         var row = headRow - i;
         var trail = Math.pow(1 - i / s.len, 1.3);
         var P = A;
-        if (m <= 0) { pose(from, s, i, row, trail, A); }
-        else if (m >= 1) { pose(from + 1, s, i, row, trail, B); P = B; }
+        if (m <= 0) { pose(SEQUENCE[from], s, i, row, trail, A); }
+        else if (m >= 1) { pose(SEQUENCE[from + 1], s, i, row, trail, B); P = B; }
         else {
-          pose(from, s, i, row, trail, A);
-          pose(from + 1, s, i, row, trail, B);
+          pose(SEQUENCE[from], s, i, row, trail, A);
+          pose(SEQUENCE[from + 1], s, i, row, trail, B);
           P = m < 0.5 ? A : B; // character and colour flip halfway
         }
         var blend = m > 0 && m < 1;

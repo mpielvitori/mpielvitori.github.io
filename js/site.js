@@ -31,7 +31,7 @@
      ======================================================================== */
   var sceneCanvas = doc.getElementById('scene');
   var glyphs = sceneCanvas ? win.GlyphScene : null;
-  // sections where the next shape takes over: sphere, floor and walls, ">_"
+  // sections where the next shape takes over: sphere, tunnel again, ">_"
   var shapeStarts = ['skills', 'experience', 'contact'].map(function (id) { return doc.getElementById(id); });
 
   var contactLinks = doc.querySelector('#contact .contact-links ul');

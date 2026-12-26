@@ -181,10 +181,9 @@ main, .footer, .nav { position: relative; z-index: 2; }
 .section { padding: clamp(4.5rem, 10vw, 8rem) 0; position: relative; }
 /* alternate bands so sections separate without extra glow */
 #skills, #projects, #contact {
-  background: rgba(8, 16, 15, .55);
+  background: rgba(8, 16, 15, .32); /* light, so the 3D backdrop shows through */
   border-block: 1px solid rgba(46, 230, 166, .07);
 }
-#skills { background: rgba(8, 16, 15, .32); } /* lighter so the sphere shows through */
 /* last section: little room below, so the whole form fits on screen at the end of the page */
 #contact { padding-bottom: 3rem; }
 .section-head { margin-bottom: clamp(2rem, 5vw, 3.5rem); }
